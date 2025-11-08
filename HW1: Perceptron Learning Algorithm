@@ -1,0 +1,64 @@
+from sklearn.datasets import load_svmlight_file  # type: ignore
+import numpy as np
+import time
+import math
+import matplotlib.pyplot as plt
+
+X, y = load_svmlight_file('rcv1_train.binary')
+X_array = X.toarray()
+
+
+N = 200
+vec_len = 47025
+
+X_exp = np.hstack((np.ones((N, 1)), X_array[:N, :vec_len]))
+
+running_time = 0
+seed = math.floor(time.time())
+stop = 1000
+update = np.zeros(stop)
+w_record = []
+
+while (running_time < stop):
+  change = 0
+  update_time = 0
+  w = np.zeros(vec_len+1)
+  while (change < 5*N):
+    np.random.seed(seed)
+    random_num = math.floor(np.random.rand()*N)
+    change += 1
+    sign = np.dot(w, X_exp[random_num, :]) >0
+    target = y[random_num] > 0
+    if (sign ^ target):
+      w += y[random_num] * X_exp[random_num, :]
+      if (update_time == 0):
+        w_record.append([np.linalg.norm(w)])
+      else:
+        w_record[running_time].append(np.linalg.norm(w))
+      change = 0
+      update_time += 1
+    seed += 1
+  update[running_time] = update_time
+  if (running_time == 0):
+    T_min = update_time
+  else:
+    T_min = min(T_min, update_time)
+  running_time += 1
+
+median_value = np.median(update)
+
+plt.figure(1)
+plt.hist(update, bins=20, alpha=1, color='blue', edgecolor='black')
+plt.title('Number of updates, Median = ' + str(median_value))
+plt.xlabel('Updates')
+plt.ylabel('Number')
+plt.grid(axis='y', alpha=1)
+plt.savefig('Problem_10.png', dpi=300, bbox_inches='tight')
+
+plt.figure(2)
+for i in range(stop):
+  plt.plot(np.arange(1, T_min + 1), w_record[i][:T_min])
+plt.title('Length')
+plt.xlabel(r'$t$')
+plt.ylabel(r'$||\mathbf{w}_t||$')
+plt.savefig('Problem 11.png', dpi=300, bbox_inches='tight')
